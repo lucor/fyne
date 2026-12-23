@@ -12,6 +12,7 @@ import (
 	"fyne.io/fyne/v2/internal"
 	"fyne.io/fyne/v2/internal/app"
 	"fyne.io/fyne/v2/internal/async"
+	"fyne.io/fyne/v2/internal/biometric"
 	"fyne.io/fyne/v2/internal/build"
 	intRepo "fyne.io/fyne/v2/internal/repository"
 	"fyne.io/fyne/v2/internal/scheduler"
@@ -29,13 +30,14 @@ type fyneApp struct {
 	uniqueID  string
 	missingID bool // true if the developer did not supply their own ID
 
-	cache     fyne.Cache
-	cloud     fyne.CloudProvider
-	lifecycle app.Lifecycle
-	settings  *settings
-	storage   fyne.Storage
-	prefs     fyne.Preferences
-	scheduler *scheduler.Scheduler
+	biometrics fyne.Biometrics
+	cache      fyne.Cache
+	cloud      fyne.CloudProvider
+	lifecycle  app.Lifecycle
+	settings   *settings
+	storage    fyne.Storage
+	prefs      fyne.Preferences
+	scheduler  *scheduler.Scheduler
 
 	secretPrefs     *secretPreferences
 	secretPrefsLock sync.Mutex
@@ -151,6 +153,11 @@ func (a *fyneApp) newDefaultPreferences() *preferences {
 	return p
 }
 
+// Biometrics returns the application's biometric protection service.
+func (a *fyneApp) Biometrics() fyne.Biometrics {
+	return a.biometrics
+}
+
 func (a *fyneApp) Cache() fyne.Cache {
 	return a.cache
 }
@@ -193,8 +200,14 @@ func makeStoreDocs(id string, s *store) *internal.Docs {
 	return &internal.Docs{RootDocURI: docRoot}
 }
 
+// newAppWithDriver creates the app and its services for the selected driver.
 func newAppWithDriver(d fyne.Driver, clipboard fyne.Clipboard, id string) fyne.App {
-	newApp := &fyneApp{uniqueID: id, clipboard: clipboard, driver: d}
+	newApp := &fyneApp{
+		uniqueID:   id,
+		clipboard:  clipboard,
+		driver:     d,
+		biometrics: biometric.New(),
+	}
 	fyne.SetCurrentApp(newApp)
 
 	newApp.prefs = newApp.newDefaultPreferences()

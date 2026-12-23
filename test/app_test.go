@@ -6,7 +6,15 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/internal/biometric"
 )
+
+// TestAppBiometrics checks that a test app returns its configured service.
+func TestAppBiometrics(t *testing.T) {
+	service := &biometric.Unsupported{}
+	a := &app{biometrics: service}
+	assert.Same(t, service, a.Biometrics())
+}
 
 func TestTestApp_CloudProvider(t *testing.T) {
 	a := NewApp()

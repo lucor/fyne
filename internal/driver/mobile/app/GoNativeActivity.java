@@ -686,6 +686,29 @@ public class GoNativeActivity extends NativeActivity {
         }
     }
 
+    // biometric posts JNI requests to the same queue as prompt callbacks.
+    int biometric(final long id, final String action, final String alias, final String reason,
+            final String cancel, final byte[] data) {
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            return 1;
+        }
+        return new android.os.Handler(getMainLooper()).post(new Runnable() {
+            // run keeps API 30 types outside the activity on older devices.
+            public void run() {
+                Biometric.request(GoNativeActivity.this, id, action, alias, reason, cancel, data);
+            }
+        }) ? 0 : 2;
+    }
+
+    // onDestroy retires prompts owned by this activity before detaching it.
+    @Override
+    protected void onDestroy() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            Biometric.destroy(this);
+        }
+        super.onDestroy();
+    }
+
     private static final String SECRET_KEY_ALIAS = "fyne-secret-preferences";
     private static final int SECRET_GCM_TAG_BITS = 128;
 

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/internal/biometric"
 	"fyne.io/fyne/v2/theme"
 )
 
@@ -121,6 +122,11 @@ func (*themedApp) AddChangeListener(chan fyne.Settings) {
 }
 
 func (*themedApp) AddListener(func(fyne.Settings)) {
+}
+
+// Biometrics returns the application's biometric protection service.
+func (*themedApp) Biometrics() fyne.Biometrics {
+	return biometric.Unsupported{}
 }
 
 func (*themedApp) Cache() fyne.Cache {

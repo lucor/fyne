@@ -1,6 +1,7 @@
 package fyne
 
 import (
+	"context"
 	"errors"
 	"net/url"
 	"testing"
@@ -10,6 +11,25 @@ import (
 )
 
 type dummyApp struct{}
+
+// Biometrics returns the dummy's unsupported service.
+func (d dummyApp) Biometrics() Biometrics { return d }
+
+// Check reports that biometrics are unsupported.
+func (dummyApp) Check() error { return ErrBiometricsUnsupported }
+
+// Seal rejects protection requests.
+func (dummyApp) Seal(context.Context, string, string, []byte) ([]byte, error) {
+	return nil, ErrBiometricsUnsupported
+}
+
+// Open rejects decryption requests.
+func (dummyApp) Open(context.Context, string, string, []byte) ([]byte, error) {
+	return nil, ErrBiometricsUnsupported
+}
+
+// RemoveKey rejects key removal.
+func (dummyApp) RemoveKey(string) error { return ErrBiometricsUnsupported }
 
 func (dummyApp) CloudProvider() CloudProvider {
 	return nil

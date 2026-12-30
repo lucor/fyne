@@ -1,5 +1,3 @@
-//go:build !android
-
 package app
 
 import (
@@ -20,24 +18,34 @@ func TestBiometricsService(t *testing.T) {
 	require.Same(t, service, a.Biometrics())
 }
 
-// TestBiometricsUnsupported checks production and test app behavior.
-func TestBiometricsUnsupported(t *testing.T) {
+// TestBiometricsProductionService checks that production apps use the platform service.
+func TestBiometricsProductionService(t *testing.T) {
 	previous := fyne.CurrentApp()
 	defer fyne.SetCurrentApp(previous)
 	production := newAppWithDriver(fynetest.NewDriver(), fynetest.NewClipboard(), "io.fyne.test")
 	defer production.Quit()
+	require.IsType(t, biometric.New(), production.Biometrics())
+}
+
+// TestBiometricsTestAppUnsupported checks that test apps can run without native prompts.
+func TestBiometricsTestAppUnsupported(t *testing.T) {
+	previous := fyne.CurrentApp()
+	defer fyne.SetCurrentApp(previous)
 	a := fynetest.NewApp()
 	defer a.Quit()
-	for _, app := range []fyne.App{production, a} {
-		service := app.Biometrics()
-		require.NotNil(t, service)
-		require.ErrorIs(t, service.Check(), fyne.ErrBiometricsUnsupported)
-		require.ErrorIs(t, service.RemoveKey("sample"), fyne.ErrBiometricsUnsupported)
-		data, err := service.Seal(context.Background(), "sample", "Protect sample", []byte("example"))
-		require.Nil(t, data)
-		require.ErrorIs(t, err, fyne.ErrBiometricsUnsupported)
-		data, err = service.Open(context.Background(), "sample", "Read sample", nil)
-		require.Nil(t, data)
-		require.ErrorIs(t, err, fyne.ErrBiometricsUnsupported)
-	}
+	assertUnsupportedBiometrics(t, a.Biometrics())
+}
+
+// assertUnsupportedBiometrics checks the full unsupported service contract.
+func assertUnsupportedBiometrics(t *testing.T, service fyne.Biometrics) {
+	t.Helper()
+	require.NotNil(t, service)
+	require.ErrorIs(t, service.Check(), fyne.ErrBiometricsUnsupported)
+	require.ErrorIs(t, service.RemoveKey("sample"), fyne.ErrBiometricsUnsupported)
+	data, err := service.Seal(context.Background(), "sample", "Protect sample", []byte("example"))
+	require.Nil(t, data)
+	require.ErrorIs(t, err, fyne.ErrBiometricsUnsupported)
+	data, err = service.Open(context.Background(), "sample", "Read sample", nil)
+	require.Nil(t, data)
+	require.ErrorIs(t, err, fyne.ErrBiometricsUnsupported)
 }

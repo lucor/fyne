@@ -60,7 +60,7 @@ func wait(ctx context.Context, pending <-chan Result) Result {
 	return Result{Err: ctx.Err()}
 }
 
-// nativeErrors follows the numeric result codes in Biometric.java, starting with success.
+// nativeErrors follows the shared Android and iOS result codes, starting with success.
 var nativeErrors = [...]error{
 	nil,
 	fyne.ErrBiometricsUnsupported,
@@ -73,7 +73,7 @@ var nativeErrors = [...]error{
 	fyne.ErrInvalidCiphertext,
 }
 
-// nativeError translates Biometric.java result codes without exposing provider details.
+// nativeError translates native result codes without exposing provider details.
 func nativeError(code int) error {
 	if code < 0 || code >= len(nativeErrors) {
 		return fyne.ErrBiometricsUnavailable
@@ -84,8 +84,8 @@ func nativeError(code int) error {
 // ciphertextOverhead accounts for the version byte, 12-byte nonce and 16-byte tag.
 const ciphertextOverhead = 29
 
-// prepare validates Android inputs before dispatch. A fixed-size ASCII digest
-// preserves arbitrary identifier bytes across JNI and bounds Keystore alias length.
+// prepare validates shared inputs before dispatch. Its ASCII digest preserves
+// arbitrary identifier bytes and bounds the size of the native key identifier.
 func prepare(action, keyID, reason string, data []byte) (string, error) {
 	if action == "check" {
 		return "", nil
@@ -96,6 +96,7 @@ func prepare(action, keyID, reason string, data []byte) (string, error) {
 	if action != "remove" && strings.TrimSpace(reason) == "" {
 		return "", errors.New("empty biometric prompt reason")
 	}
+	// Both formats use version 1. The iOS provider also validates its ECIES packet.
 	if action == "open" && (len(data) < ciphertextOverhead || data[0] != 1) {
 		return "", fyne.ErrInvalidCiphertext
 	}

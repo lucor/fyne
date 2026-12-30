@@ -57,6 +57,8 @@ var ErrInvalidCiphertext = errors.New("invalid ciphertext")
 // Android requires hardware-backed keys and hardware-enforced strong biometric
 // authentication for each use, without a device credential fallback. Enrollment
 // changes can invalidate keys according to platform guarantees.
+// Android prefers StrongBox for new keys when available and falls back to the
+// trusted execution environment when StrongBox is unavailable for that key.
 //
 // On iOS, include a localized NSFaceIDUsageDescription in the application's
 // Info.plist for Face ID. Touch ID and Face ID require a device passcode and

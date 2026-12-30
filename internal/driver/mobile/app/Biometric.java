@@ -1,6 +1,7 @@
 package org.golang.app;
 
 import android.app.Activity;
+import android.content.pm.PackageManager;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.CancellationSignal;
@@ -8,6 +9,7 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyInfo;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
+import android.security.keystore.StrongBoxUnavailableException;
 
 import java.security.KeyStore;
 import javax.crypto.AEADBadTagException;
@@ -105,18 +107,27 @@ final class Biometric extends BiometricPrompt.AuthenticationCallback {
         }
     }
 
-    // generate binds every cipher operation to a fresh strong biometric.
-    private static SecretKey generate(String alias) throws Exception {
+    // generate prefers StrongBox for new keys and uses the same biometric policy on fallback.
+    private static SecretKey generate(String alias, boolean preferStrongBox) throws Exception {
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(alias,
+        KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(alias,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
                 .setUserAuthenticationRequired(true)
                 .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
-                .setInvalidatedByBiometricEnrollment(true)
-                .build());
+                .setInvalidatedByBiometricEnrollment(true);
+        if (preferStrongBox) {
+            try {
+                generator.init(spec.setIsStrongBoxBacked(true).build());
+                return generator.generateKey();
+            } catch (StrongBoxUnavailableException e) {
+                // The default Keystore key still has to pass inspect before use.
+                spec.setIsStrongBoxBacked(false);
+            }
+        }
+        generator.init(spec.build());
         return generator.generateKey();
     }
 
@@ -198,7 +209,8 @@ final class Biometric extends BiometricPrompt.AuthenticationCallback {
                 }
                 key = (SecretKey) existing;
             } else if (seal) {
-                key = generate(alias);
+                key = generate(alias, owner.getPackageManager()
+                        .hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE));
             } else {
                 finish(KEY_UNAVAILABLE, null);
                 return;

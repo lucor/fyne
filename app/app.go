@@ -244,4 +244,6 @@ type systrayDriver interface {
 	SetSystemTrayMenu(*fyne.Menu)
 	SetSystemTrayIcon(fyne.Resource)
 	SetSystemTrayWindow(fyne.Window)
+	HideSystemTray()
+	ShowSystemTray()
 }

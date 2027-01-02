@@ -8,6 +8,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/internal/app"
 	"fyne.io/fyne/v2/internal/async"
+	"fyne.io/fyne/v2/internal/build"
 	"fyne.io/fyne/v2/internal/cache"
 	"fyne.io/fyne/v2/internal/driver/common"
 	"fyne.io/fyne/v2/internal/goos"
@@ -70,6 +71,15 @@ func (d *gLDriver) drawSingleFrame() {
 			continue
 		}
 
+		if size, ok := w.takePendingResize(); ok {
+			w.RunWithContext(func() {
+				w.platformResize(size)
+			})
+			if build.IsWayland {
+				w.frame.markReady()
+			}
+		}
+
 		if decideRepaint(w.visible, w.frame.ready(), w.canvas.CheckDirtyAndClear) {
 			w.RunWithContext(func() {
 				if w.driver.repaintWindow(w) {
@@ -118,9 +128,7 @@ func (d *gLDriver) runGL() (quitEarly bool) {
 	}
 
 	d.init()
-	if d.trayStart != nil {
-		d.trayStart()
-	}
+	d.startTray()
 
 	fyne.CurrentApp().Settings().AddListener(func(set fyne.Settings) {
 		painter.ClearFontCache()

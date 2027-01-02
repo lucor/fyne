@@ -111,6 +111,12 @@ type App interface {
 	// Since: 2.9
 	SecretPreferences(password []byte) (Preferences, error)
 
+	// Biometrics returns a non-nil biometric protection service.
+	// On unsupported platforms every operation returns [ErrBiometricsUnsupported].
+	//
+	// Since: 2.9
+	Biometrics() Biometrics
+
 	// Storage returns a storage handler specific to this application.
 	Storage() Storage
 

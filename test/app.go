@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/internal"
 	intapp "fyne.io/fyne/v2/internal/app"
+	"fyne.io/fyne/v2/internal/biometric"
 	"fyne.io/fyne/v2/internal/cache"
 	"fyne.io/fyne/v2/internal/painter"
 	"fyne.io/fyne/v2/internal/scheduler"
@@ -22,6 +23,7 @@ func init() {
 }
 
 type app struct {
+	biometrics   fyne.Biometrics
 	driver       *driver
 	settings     *testSettings
 	prefs        fyne.Preferences
@@ -68,6 +70,11 @@ func (*app) Run() {
 
 func (*app) Quit() {
 	// no-op
+}
+
+// Biometrics returns the application's biometric protection service.
+func (a *app) Biometrics() fyne.Biometrics {
+	return a.biometrics
 }
 
 func (a *app) Cache() fyne.Cache {
@@ -199,8 +206,14 @@ func NewApp() fyne.App {
 	secretPrefs := internal.NewInMemoryPreferences()
 	store := &testStorage{}
 	testApp := &app{
-		settings: settings, prefs: prefs, secretPrefs: secretPrefs, storage: store, driver: NewDriver().(*driver),
-		clip: NewClipboard(), cache: makeCache(),
+		biometrics:  biometric.Unsupported{},
+		settings:    settings,
+		prefs:       prefs,
+		secretPrefs: secretPrefs,
+		storage:     store,
+		driver:      NewDriver().(*driver),
+		clip:        NewClipboard(),
+		cache:       makeCache(),
 	}
 	settings.app = testApp
 	root, _ := store.docRootURI()
